@@ -1,17 +1,17 @@
 import type { Metadata } from 'next';
 import { createMetadata, serializeJsonLd } from 'nextsearch-toolkit';
-import { description, repository, siteUrl, title } from '../site';
+import { demoPath, demoUrl, description, repository, siteUrl, title } from '../site';
 
 export const metadata: Metadata = createMetadata({
-  siteUrl, title, description,
-  image: { url: '/social.png', alt: 'NextSearch Toolkit' },
+  siteUrl, path: siteUrl, title, description,
+  image: { url: demoUrl('/social.png'), alt: 'NextSearch Toolkit' },
 });
 
 const data = serializeJsonLd({
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: title,
-  url: new URL('/', siteUrl).href,
+  url: siteUrl,
   description,
 });
 
@@ -26,7 +26,7 @@ export default function Page() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: data }} />
       <header className="frame masthead">
-        <a className="wordmark" href="/">NextSearch</a>
+        <a className="wordmark" href={demoPath('/')}>NextSearch</a>
         <a className="source" href={repository}>GitHub repository ↗</a>
       </header>
       <main className="frame">
@@ -47,7 +47,7 @@ export default function Page() {
           <h2 id="outputs">Live crawler files</h2>
           <div className="cards">
             {files.map((file) => (
-              <a key={file.name} className="card" href={'/' + file.name}>
+              <a key={file.name} className="card" href={demoPath('/' + file.name)}>
                 <span>{file.name} <span aria-hidden="true">↗</span></span>
                 <p>{file.purpose}</p>
               </a>

@@ -10,7 +10,7 @@ export function GET() {
     sections: [{
       title: 'Documentation',
       links: [
-        { title: 'Toolkit demo', url: new URL('/', siteUrl).href },
+        { title: 'Toolkit demo', url: siteUrl },
         { title: 'README', url: repository + '#readme' },
       ],
     }],

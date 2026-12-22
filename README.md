@@ -1,12 +1,30 @@
 # NextSearch Toolkit
 
+[![CI](https://github.com/thedarkcreator/nextsearch-toolkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thedarkcreator/nextsearch-toolkit/actions/workflows/ci.yml)
+[![npm registry](https://img.shields.io/npm/v/nextsearch-toolkit)](https://www.npmjs.com/package/nextsearch-toolkit)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Documentation](https://img.shields.io/badge/docs-quick--start-blue)](docs/quick-start.md)
+
 TypeScript utilities for search engine optimization (SEO), answer engine optimization (AEO), and generative engine optimization (GEO) in Next.js. Generate metadata and discovery files from application data, add JSON-LD to pages, and check rendered HTML in CI.
 
 Requires Node.js 22 or newer. The toolkit is ESM and the core helpers have no Next.js or React dependency. The included demo verifies compatibility with the Next.js 16 App Router. Import the library using ESM.
 
+## Start here
+
+- [Quick start](docs/quick-start.md)
+- [Usage examples](docs/examples.md)
+- [Troubleshooting](docs/troubleshooting.md)
+- [Project roadmap](docs/roadmap.md)
+
 ## Install
 
-This repository configures the package as `nextsearch-toolkit`. Until a release is published to npm, build a tarball from the checkout:
+When the npm badge shows a version, install the registry package:
+
+```sh
+npm install nextsearch-toolkit
+```
+
+You can also build and install a tarball from the checkout:
 
 ```sh
 npm ci
@@ -98,6 +116,6 @@ npm run test:demo
 npm pack --dry-run
 ```
 
-Open the local demo at `http://localhost:3000`. Set `SITE_URL` to the public deployment origin when building for production so canonical URLs, social images, and discovery files use the right host.
+Open the local demo at `http://localhost:3000`. Set `SITE_URL` to the public deployment URL before building so canonical URLs, social images, and discovery files use the right host and base path. Set `DEMO_STATIC_EXPORT=1` to export the demo to `demo/out`. The [GitHub Pages workflow](.github/workflows/pages.yml) deploys that export when Pages is enabled.
 
 See [CHANGELOG.md](CHANGELOG.md) for release notes. See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidance and [SECURITY.md](SECURITY.md) for private vulnerability reporting. Licensed under the [MIT license](LICENSE).

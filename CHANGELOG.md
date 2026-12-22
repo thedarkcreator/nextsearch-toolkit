@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.0.0 — Pending release approval
+## v1.0.0
 
 The first stable release of NextSearch Toolkit provides TypeScript utilities and an offline CLI for search and content discovery in Next.js projects.
 
