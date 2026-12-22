@@ -1,0 +1,38 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #edf5f1;
+  background: #0d1917;
+  --muted: #acc4ba;
+  --mint: #9ff1ba;
+  --line: #304840;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: inherit; }
+a:focus-visible { outline: 2px solid var(--mint); outline-offset: 5px; }
+.frame { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+.masthead { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 72px; border-bottom: 1px solid var(--line); }
+.wordmark { font-weight: 800; text-decoration: none; }
+.source { color: var(--muted); }
+.hero { display: grid; grid-template-columns: 1.25fr 1fr; align-items: center; gap: 52px; padding-block: clamp(64px, 10vw, 125px); }
+.eyebrow { color: var(--mint); font-size: .875rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
+h1 { font-size: clamp(3rem, 6.5vw, 5.6rem); letter-spacing: -.07em; line-height: .99; margin: 20px 0; }
+h2 { font-size: 1.65rem; letter-spacing: -.03em; }
+.intro { color: var(--muted); line-height: 1.6; font-size: 1.15rem; max-width: 45ch; }
+.button { display: inline-block; margin-top: 12px; padding: 13px 18px; border-radius: 7px; background: var(--mint); color: #15241a; font-weight: 750; text-decoration: none; }
+.button:hover { background: #c0f8d1; }
+.terminal, .card { border: 1px solid var(--line); border-radius: 12px; background: #132421; min-width: 0; }
+.terminal-bar { border-bottom: 1px solid var(--line); color: var(--muted); padding: 13px 20px; }
+.terminal pre { color: var(--mint); margin: 0; padding: 22px 20px 8px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.terminal p { color: var(--muted); margin: 0; padding: 8px 20px 24px; font-size: .875rem; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card { display: block; padding: 22px; text-decoration: none; }
+.card:hover { border-color: var(--mint); }
+.card > span { font-family: ui-monospace, monospace; font-weight: 700; color: var(--mint); }
+.card p { color: var(--muted); line-height: 1.5; margin-bottom: 0; }
+footer { margin-top: 56px; padding-block: 24px; border-top: 1px solid var(--line); color: var(--muted); }
+@media (max-width: 760px) {
+  .hero, .cards { grid-template-columns: 1fr; }
+  .hero { gap: 32px; }
+}

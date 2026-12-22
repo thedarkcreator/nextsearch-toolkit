@@ -1,2 +1,101 @@
-# nextsearch-toolkit
-Open-source SEO, AEO and GEO toolkit for Next.js developers.
+# NextSearch Toolkit
+
+TypeScript utilities for search engine optimization (SEO), answer engine optimization (AEO), and generative engine optimization (GEO) in Next.js. Generate metadata and discovery files from application data, add JSON-LD to pages, and check rendered HTML in CI.
+
+Requires Node.js 22 or newer. The toolkit is ESM and the core helpers have no Next.js or React dependency. The included demo uses the Next.js App Router.
+
+## Install
+
+This repository configures the package as `nextsearch-toolkit`. Until a release is published to npm, build a tarball from the checkout:
+
+```sh
+npm ci
+npm pack
+npm install /absolute/path/to/nextsearch-toolkit-0.1.0.tgz
+```
+
+## Metadata and structured data
+
+```tsx
+import type { Metadata } from 'next';
+import { createMetadata, serializeJsonLd } from 'nextsearch-toolkit';
+
+export const metadata: Metadata = createMetadata({
+  siteUrl: 'https://example.com',
+  path: '/guide',
+  title: 'Guide',
+  description: 'Learn how to configure this project.',
+  image: { url: '/guide.png', alt: 'Guide cover' },
+  languages: { fr: '/fr/guide' },
+});
+
+const structuredData = serializeJsonLd({
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: 'Guide',
+  url: 'https://example.com/guide',
+});
+
+export default function Page() {
+  return (
+    <main>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
+      <h1>Guide</h1>
+    </main>
+  );
+}
+```
+
+`createMetadata` returns canonical and language alternates, Open Graph and Twitter metadata, and robots directives. Supply `noIndex` or `noFollow` where appropriate. URL values resolve using standard URL semantics. Use a leading slash for paths relative to the site origin.
+
+`validateJsonLd(value)` returns an array of issues with paths and messages. It checks document shape, including typed nodes and context inheritance in graphs. It does not resolve remote contexts, validate Schema.org properties, or check eligibility for rich results. `serializeJsonLd` checks the serialized shape and escapes `<` for safe embedding in HTML script text.
+
+## Discovery files
+
+Use Route Handlers such as `app/sitemap.xml/route.ts`, `app/robots.txt/route.ts`, and `app/llms.txt/route.ts`. The [demo](demo/app) includes all three.
+
+| Function | Input | Output |
+| --- | --- | --- |
+| `createSitemap(siteUrl, entries)` | Page URLs with optional `lastModified` values | XML with same-origin URLs. Serve as `application/xml`. |
+| `createRobotsTxt(groups, sitemaps?)` | User-agent groups with optional path rules and absolute sitemap URLs | Robots directives. Serve as `text/plain`. |
+| `createLlmsTxt(options)` | A title, optional summary, and named sections of links | Markdown in the proposed llms.txt format. Serve as `text/plain`. |
+
+Sitemaps require unique URLs and are limited to 50,000 entries and 50 MiB. For larger sites, split entries across files and publish a sitemap index. Robots rules communicate crawl preferences. Access control requires authentication or other server-side enforcement. The llms.txt proposal has limited adoption. Publishing it does not guarantee crawling, citations, ranking, or model inclusion.
+
+## Auditing and CLI
+
+```sh
+curl --fail --silent --show-error https://example.com/ > page.html
+npx nextsearch audit page.html --strict --json
+npx nextsearch validate structured-data.json
+npx nextsearch sitemap sitemap.config.json > sitemap.xml
+npx nextsearch robots robots.config.json > robots.txt
+npx nextsearch llms llms.config.json > llms.txt
+```
+
+The generators accept the following JSON inputs:
+
+```text
+sitemap  {"siteUrl":"https://example.com","entries":[{"url":"/","lastModified":"2026-01-01"}]}
+robots   {"groups":[{"userAgents":["*"],"allow":["/"]}],"sitemaps":["https://example.com/sitemap.xml"]}
+llms     {"title":"Example","sections":[{"title":"Docs","links":[{"title":"Guide","url":"https://example.com/guide"}]}]}
+```
+
+Pass `-` for stdin. Audit and validate support `--json`. Exit codes are `0` for success, `1` for findings that fail the command, and `2` for invalid usage, unreadable input, or malformed input JSON. Audit warnings fail the command only with `--strict`.
+
+For programmatic use, import `auditHtml` from `nextsearch-toolkit/audit`. It checks rendered HTML for titles, descriptions, canonicals, indexing directives, language, headings, image alt attributes, Open Graph metadata, and JSON-LD. It does not execute JavaScript, crawl links, or inspect response headers.
+
+## Demo and development
+
+```sh
+npm ci
+npm test
+npm run demo:dev
+npm run demo:build
+npm run test:demo
+npm pack --dry-run
+```
+
+Open the local demo at `http://localhost:3000`. Set `SITE_URL` to the public deployment origin when building for production so canonical URLs, social images, and discovery files use the right host.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidance and [SECURITY.md](SECURITY.md) for private vulnerability reporting. Licensed under the [MIT license](LICENSE).
