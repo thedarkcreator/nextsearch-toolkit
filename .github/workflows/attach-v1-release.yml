@@ -1,0 +1,24 @@
+name: Attach verified v1.0.0 tarball
+
+on:
+  push:
+    branches: [codex/attach-v1-release]
+    paths: [.github/workflows/attach-v1-release.yml, release-assets/nextsearch-toolkit-1.0.0.tgz]
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    if: github.repository == 'thedarkcreator/nextsearch-toolkit'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the archive and attach it to the existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s\n' 'ae30fe5f7a94a6ea50405aa6e58ee21f9ba95884c9f101e7680b1227cf27610f  release-assets/nextsearch-toolkit-1.0.0.tgz' | sha256sum -c -
+          gh release upload v1.0.0 release-assets/nextsearch-toolkit-1.0.0.tgz --repo thedarkcreator/nextsearch-toolkit
