@@ -115,3 +115,89 @@ test('CLI validates structured data and generates each crawler file', () => {
   assert.match(cli(['robots', '-'], '{"groups":[{"userAgents":["*"]}]}').stdout, /Disallow:/);
   assert.equal(cli(['llms', '-'], '{"title":"Example","sections":[]}').stdout, '# Example\n');
 });
+
+test('metadata omits absent social fields and rejects blank text or ambiguous URLs', () => {
+  const options = { siteUrl: site, title: 'Guide', description: 'A guide' };
+  const metadata = createMetadata(options);
+  assert.deepEqual(metadata.twitter, { card: 'summary', title: 'Guide', description: 'A guide' });
+  assert.deepEqual(metadata.alternates, { canonical: site + '/' });
+  assert.ok(!Object.hasOwn(metadata.openGraph, 'siteName'));
+  assert.throws(() => createMetadata({ ...options, title: '  ' }), /nonempty title/);
+  assert.throws(() => createMetadata({ ...options, path: 'https:guide' }), /HTTP/);
+  assert.throws(() => createMetadata({ ...options, siteUrl: 'https://user:secret@example.com' }), /HTTP/);
+  assert.throws(() => createMetadata({ ...options, path: '/foo\nbar' }), /HTTP/);
+});
+
+test('JSON-LD validates singleton graphs, node references, and context arrays', () => {
+  const graph = {
+    '@context': [null, 'https://schema.org', { name: 'https://schema.org/name' }],
+    '@graph': { '@id': '#site' },
+  };
+  assert.deepEqual(validateJsonLd(graph), []);
+  assert.deepEqual(JSON.parse(serializeJsonLd(graph)), graph);
+  assert.deepEqual(validateJsonLd({ ...graph, '@graph': [] }), []);
+  assert.deepEqual(validateJsonLd({ ...graph, '@graph': { '@id': 12 } }).map((issue) => issue.path),
+    ['$.@graph.@id']);
+  assert.deepEqual(validateJsonLd({ ...graph, '@context': 42 }).map((issue) => issue.path), ['$.@context']);
+  assert.deepEqual(validateJsonLd({ ...graph, '@context': [graph['@context'][1], null] }).map((issue) => issue.path),
+    ['$.@context']);
+  assert.equal(validateJsonLd({ ...schema, '@type': Array(1) })[0].path, '$.@type');
+});
+
+test('arbitrarily nested structured data produces a controlled validation issue', () => {
+  let graph = {};
+  for (let i = 0; i < 300; i++) graph = { '@graph': graph };
+  const data = { '@context': schema['@context'], ...graph };
+  assert.match(validateJsonLd(data)[0].message, /nesting exceeds/);
+  assert.throws(() => serializeJsonLd(data), /nesting exceeds/);
+  const html = '<title>Example</title><script type="application/ld+json">' +
+    JSON.stringify(data) + '</script>';
+  assert.ok(auditHtml(html).findings.some((finding) => finding.code === 'json-ld-shape'));
+});
+
+test('discovery generators reject malformed data and enforce crawler limits', () => {
+  assert.throws(() => createSitemap(site, { length: 1 }), /array/);
+  assert.throws(() => createSitemap(site, [null]), /needs a URL/);
+  assert.throws(() => createSitemap(site, [{ url: '/', lastModified: '2026-01-01T24:00:00Z' }]), /lastModified/);
+  assert.throws(() => createSitemap(site, [{ url: '/', lastModified: new Date('+010000-01-01') }]), /four-digit/);
+  assert.throws(() => createSitemap(site, [{ url: '/' + 'x'.repeat(2100) }]), /2,048/);
+  assert.throws(() => createRobotsTxt([{ userAgents: ['*'], disallow: ['/' + 'é'.repeat(260_000)] }]), /500 KiB/);
+  assert.throws(() => createRobotsTxt([{ userAgents: ['*'], allow: '/' }]), /paths must be an array/);
+  assert.throws(() => createLlmsTxt({ title: 'Docs', sections: [{ title: 'Guide', links: 'docs' }] }), /links must be an array/);
+  assert.throws(() => createLlmsTxt({ title: 'Docs', sections: [{
+    title: 'Guide', links: [{ title: 'Guide', url: 'javascript:alert(1)' }],
+  }] }), /HTTP/);
+});
+
+test('audit can include streamed Next.js metadata while requiring a canonical in head', () => {
+  const html = '<html lang="en"><head></head><body><h1>Example</h1><title>Streamed</title>' +
+    '<meta name="description" content="Streamed description">' +
+    '<link rel="canonical" href="https://example.com/"><meta name="googlebot" content="NOINDEX, follow">';
+  assert.ok(auditHtml(html).findings.some((finding) => finding.code === 'title-missing'));
+  const report = auditHtml(html, { allowStreamedMetadata: true });
+  assert.equal(report.passed, true);
+  assert.ok(!report.findings.some((finding) => ['title-missing', 'description-missing'].includes(finding.code)));
+  assert.ok(report.findings.some((finding) => finding.code === 'canonical-outside-head'));
+  assert.ok(report.findings.some((finding) => finding.code === 'crawler-noindex'));
+  assert.ok(!auditHtml('<title>Example</title><meta name="robots" content="unavailable_after: noindex">')
+    .findings.some((finding) => finding.code === 'noindex'));
+  for (const href of ['https:example.com', 'https:///example.com', site + '/#']) {
+    assert.ok(auditHtml('<title>Example</title><link rel="canonical" href="' + href + '">')
+      .findings.some((finding) => finding.code === 'canonical-invalid'));
+  }
+});
+
+test('CLI supports command help, a UTF-8 BOM, streamed metadata and clean errors', () => {
+  assert.match(cli(['audit', '--help']).stdout, /Usage/);
+  assert.equal(cli(['validate', '-'], '\uFEFF' + JSON.stringify(schema)).status, 0);
+  const streamed = cli(['audit', '-', '--streamed-metadata'], '<body><title>Streamed</title>');
+  assert.equal(streamed.status, 0);
+  const invalid = cli(['robots', '-'], '{"groups":"invalid"}');
+  assert.equal(invalid.status, 2);
+  assert.equal(invalid.stdout, '');
+  assert.match(invalid.stderr, /groups must be an array/);
+  assert.equal(cli(['sitemap', '-'], 'null').status, 2);
+  const invalidJson = cli(['validate', '-'], 'fixture text');
+  assert.equal(invalidJson.status, 2);
+  assert.equal(invalidJson.stderr.trim(), 'Input contains invalid JSON');
+});

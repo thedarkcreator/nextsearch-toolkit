@@ -2,7 +2,7 @@
 
 TypeScript utilities for search engine optimization (SEO), answer engine optimization (AEO), and generative engine optimization (GEO) in Next.js. Generate metadata and discovery files from application data, add JSON-LD to pages, and check rendered HTML in CI.
 
-Requires Node.js 22 or newer. The toolkit is ESM and the core helpers have no Next.js or React dependency. The included demo uses the Next.js App Router.
+Requires Node.js 22 or newer. The toolkit is ESM and the core helpers have no Next.js or React dependency. The included demo verifies compatibility with the Next.js 16 App Router. Import the library using ESM.
 
 ## Install
 
@@ -11,7 +11,7 @@ This repository configures the package as `nextsearch-toolkit`. Until a release 
 ```sh
 npm ci
 npm pack
-npm install /absolute/path/to/nextsearch-toolkit-0.1.0.tgz
+npm install /absolute/path/to/nextsearch-toolkit-1.0.0.tgz
 ```
 
 ## Metadata and structured data
@@ -48,7 +48,7 @@ export default function Page() {
 
 `createMetadata` returns canonical and language alternates, Open Graph and Twitter metadata, and robots directives. Supply `noIndex` or `noFollow` where appropriate. URL values resolve using standard URL semantics. Use a leading slash for paths relative to the site origin.
 
-`validateJsonLd(value)` returns an array of issues with paths and messages. It checks document shape, including typed nodes and context inheritance in graphs. It does not resolve remote contexts, validate Schema.org properties, or check eligibility for rich results. `serializeJsonLd` checks the serialized shape and escapes `<` for safe embedding in HTML script text.
+`validateJsonLd(value)` returns an array of issues with paths and messages. It checks top-level nodes and nodes in `@graph`, including context shape, type declarations, and identifier references. Graph nesting is limited to 128 levels. It does not implement full JSON-LD expansion, retrieve remote contexts, validate Schema.org properties or arbitrary nested values, or check eligibility for rich results. `serializeJsonLd` checks the serialized shape and escapes `<` for safe embedding in HTML script text.
 
 ## Discovery files
 
@@ -60,7 +60,7 @@ Use Route Handlers such as `app/sitemap.xml/route.ts`, `app/robots.txt/route.ts`
 | `createRobotsTxt(groups, sitemaps?)` | User-agent groups with optional path rules and absolute sitemap URLs | Robots directives. Serve as `text/plain`. |
 | `createLlmsTxt(options)` | A title, optional summary, and named sections of links | Markdown in the proposed llms.txt format. Serve as `text/plain`. |
 
-Sitemaps require unique URLs and are limited to 50,000 entries and 50 MiB. For larger sites, split entries across files and publish a sitemap index. Robots rules communicate crawl preferences. Access control requires authentication or other server-side enforcement. The llms.txt proposal has limited adoption. Publishing it does not guarantee crawling, citations, ranking, or model inclusion.
+Sitemaps require unique URLs and are limited to 50,000 entries and 50 MiB. For larger sites, split entries across files and publish a sitemap index. Robots rules communicate crawl preferences. The generator enforces a 500 KiB UTF-8 limit for Google compatibility. Rules preserve input order and support crawler path patterns such as `/*.pdf$`. Access control requires authentication or other server-side enforcement. The llms.txt proposal has limited adoption. Publishing it does not guarantee crawling, citations, ranking, or model inclusion.
 
 ## Auditing and CLI
 
@@ -81,9 +81,11 @@ robots   {"groups":[{"userAgents":["*"],"allow":["/"]}],"sitemaps":["https://exa
 llms     {"title":"Example","sections":[{"title":"Docs","links":[{"title":"Guide","url":"https://example.com/guide"}]}]}
 ```
 
-Pass `-` for stdin. Audit and validate support `--json`. Exit codes are `0` for success, `1` for findings that fail the command, and `2` for invalid usage, unreadable input, or malformed input JSON. Audit warnings fail the command only with `--strict`.
+Pass `-` for stdin. The CLI accepts up to 128 MiB of UTF-8 input with an optional byte-order mark. Audit and validate support `--json`. Exit codes are `0` for success, `1` for findings that fail the command, and `2` for invalid usage, unreadable input, or malformed input JSON. Audit warnings fail the command only with `--strict`.
 
-For programmatic use, import `auditHtml` from `nextsearch-toolkit/audit`. It checks rendered HTML for titles, descriptions, canonicals, indexing directives, language, headings, image alt attributes, Open Graph metadata, and JSON-LD. It does not execute JavaScript, crawl links, or inspect response headers.
+For HTML captured from a Next.js App Router page that streams metadata into the body, pass `--streamed-metadata`. The audit then includes streamed title and meta elements while still checking for a canonical link in the document head.
+
+For programmatic use, pass `{ allowStreamedMetadata: true }` as the second argument to opt into the same behavior. Import `auditHtml` from `nextsearch-toolkit/audit`. It checks rendered HTML for titles, descriptions, canonicals, indexing directives, language, headings, image alt attributes, Open Graph metadata, and JSON-LD. It does not execute JavaScript, crawl links, or inspect response headers.
 
 ## Demo and development
 
@@ -98,4 +100,4 @@ npm pack --dry-run
 
 Open the local demo at `http://localhost:3000`. Set `SITE_URL` to the public deployment origin when building for production so canonical URLs, social images, and discovery files use the right host.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidance and [SECURITY.md](SECURITY.md) for private vulnerability reporting. Licensed under the [MIT license](LICENSE).
+See [CHANGELOG.md](CHANGELOG.md) for release notes. See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidance and [SECURITY.md](SECURITY.md) for private vulnerability reporting. Licensed under the [MIT license](LICENSE).
