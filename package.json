@@ -1,0 +1,54 @@
+{
+  "name": "nextsearch-toolkit",
+  "version": "0.1.0",
+  "description": "SEO, AEO and GEO utilities and audit CLI for Next.js",
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:thedarkcreator/nextsearch-toolkit",
+  "keywords": [
+    "nextjs",
+    "seo",
+    "aeo",
+    "geo",
+    "json-ld",
+    "sitemap"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "demo"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./audit": {
+      "types": "./dist/audit.d.ts",
+      "default": "./dist/audit.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "nextsearch": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "demo:dev": "npm run build && npm run dev --workspace demo",
+    "demo:build": "npm run build && npm run build --workspace demo",
+    "prepack": "npm run build",
+    "test:demo": "node --test tests/demo.smoke.mjs"
+  },
+  "dependencies": {
+    "parse5": "^8.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.3"
+  }
+}
