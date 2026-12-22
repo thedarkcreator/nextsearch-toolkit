@@ -12,6 +12,11 @@ export interface AuditFinding {
   message: string;
 }
 
+export interface AuditOptions {
+  /** Include title and meta elements streamed into the body by Next.js. */
+  allowStreamedMetadata?: boolean;
+}
+
 export interface AuditReport {
   passed: boolean;
   findings: AuditFinding[];
@@ -38,7 +43,7 @@ function directText(element: Element): string {
   return element.childNodes.map((child) => 'value' in child ? child.value : '').join('');
 }
 
-export function auditHtml(html: string): AuditReport {
+export function auditHtml(html: string, options: AuditOptions = {}): AuditReport {
   const findings: AuditFinding[] = [];
   function add(code: string, severity: AuditFinding['severity'], message: string) {
     findings.push({ code, severity, message });
@@ -46,14 +51,15 @@ export function auditHtml(html: string): AuditReport {
 
   const nodes = elements(parse(html)).filter((node) => node.namespaceURI === 'http://www.w3.org/1999/xhtml');
   const head = nodes.find((node) => node.tagName === 'head');
-  const headNodes = head ? elements(head) : [];
-  const titles = headNodes.filter((node) => node.tagName === 'title');
+  const headNodes = head ? elements(head).filter((node) => node.namespaceURI === 'http://www.w3.org/1999/xhtml') : [];
+  const metadataNodes = options.allowStreamedMetadata ? nodes : headNodes;
+  const titles = metadataNodes.filter((node) => node.tagName === 'title');
   if (!titles.some((node) => directText(node).trim())) add('title-missing', 'error', 'Add a page title.');
   if (titles.length > 1) add('title-duplicate', 'warning', 'Keep one page title.');
 
-  const meta = headNodes.filter((node) => node.tagName === 'meta');
+  const meta = metadataNodes.filter((node) => node.tagName === 'meta' && attr(node, 'itemprop') === undefined);
   function metaTags(attribute: 'name' | 'property', value: string) {
-    return meta.filter((node) => attr(node, attribute)?.toLowerCase() === value);
+    return meta.filter((node) => attr(node, attribute)?.trim().toLowerCase() === value);
   }
   function hasContent(attribute: 'name' | 'property', value: string) {
     return metaTags(attribute, value).some((node) => attr(node, 'content')?.trim());
@@ -63,21 +69,40 @@ export function auditHtml(html: string): AuditReport {
     add('description-duplicate', 'warning', 'Keep one meta description.');
   }
 
-  const canonical = headNodes.filter((node) =>
-    node.tagName === 'link' && attr(node, 'rel')?.toLowerCase().split(/\s+/).includes('canonical'));
-  if (!canonical.length) add('canonical-missing', 'warning', 'Add an absolute canonical URL.');
+  function isCanonical(node: Element) {
+    return node.tagName === 'link' && attr(node, 'rel')?.toLowerCase().split(/\s+/).includes('canonical');
+  }
+  const canonical = headNodes.filter(isCanonical);
+  if (!canonical.length) {
+    if (nodes.some(isCanonical)) add('canonical-outside-head', 'warning', 'Place the canonical URL in the document head.');
+    else add('canonical-missing', 'warning', 'Add an absolute canonical URL.');
+  }
   if (canonical.length > 1) add('canonical-duplicate', 'error', 'Keep one canonical URL.');
   for (const link of canonical) {
+    const href = attr(link, 'href')?.trim() ?? '';
     try {
-      if (webUrl(attr(link, 'href') ?? '').hash) throw new TypeError('Unexpected fragment');
+      webUrl(href);
+      if (href.includes('#')) throw new TypeError('Unexpected fragment');
     } catch {
       add('canonical-invalid', 'error', 'Use an absolute HTTP(S) canonical URL without a fragment.');
     }
   }
 
-  if (metaTags('name', 'robots').some((node) =>
-    attr(node, 'content')?.toLowerCase().split(/[\s,]+/).some((directive) => ['noindex', 'none'].includes(directive)))) {
+  function excludesIndexing(node: Element) {
+    return attr(node, 'content')?.toLowerCase().split(',').some((directive) => {
+      const tokens = directive.trim().split(/\s+/);
+      const parameter = tokens.findIndex((token) => token.includes(':'));
+      return tokens.slice(0, parameter === -1 ? undefined : parameter)
+        .some((token) => token === 'noindex' || token === 'none');
+    });
+  }
+  if (metaTags('name', 'robots').some(excludesIndexing)) {
     add('noindex', 'warning', 'The robots meta tag requests that crawlers exclude this page from indexing.');
+  }
+  for (const crawler of ['googlebot', 'bingbot']) {
+    if (metaTags('name', crawler).some(excludesIndexing)) {
+      add('crawler-noindex', 'warning', 'The ' + crawler + ' meta tag requests that this crawler exclude the page from indexing.');
+    }
   }
   if (!nodes.some((node) => node.tagName === 'html' && attr(node, 'lang')?.trim())) {
     add('language-missing', 'warning', 'Declare the document language on the html element.');

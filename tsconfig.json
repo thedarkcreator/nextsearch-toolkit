@@ -3,6 +3,7 @@
     "target": "ES2022",
     "module": "NodeNext",
     "strict": true,
+    "exactOptionalPropertyTypes": true,
     "noUncheckedIndexedAccess": true,
     "verbatimModuleSyntax": true,
     "declaration": true,

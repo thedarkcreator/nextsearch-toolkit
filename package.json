@@ -1,6 +1,6 @@
 {
   "name": "nextsearch-toolkit",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "SEO, AEO and GEO utilities and audit CLI for Next.js",
   "type": "module",
   "license": "MIT",
@@ -34,7 +34,8 @@
     "nextsearch": "./dist/cli.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
