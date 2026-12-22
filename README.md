@@ -11,6 +11,8 @@ Requires Node.js 22 or newer. The toolkit is ESM and the core helpers have no Ne
 
 ## Start here
 
+Try the [live Next.js demo](https://nextsearch-toolkit-demo.sinceremole4.chatgpt.site/), which serves the generated sitemap, robots.txt, and llms.txt files. For the tagged source and release notes, see [v1.0.0 on GitHub](https://github.com/thedarkcreator/nextsearch-toolkit/releases/tag/v1.0.0).
+
 - [Quick start](docs/quick-start.md)
 - [Usage examples](docs/examples.md)
 - [Troubleshooting](docs/troubleshooting.md)
